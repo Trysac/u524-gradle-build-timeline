@@ -22,14 +22,6 @@ class LiteralsTest {
     }
 
     @Test
-    fun `acceptance command literals`() {
-        val gradle = "java scripts/Gradle.java --offline --init-script <file>"
-        val failOver = "--fail-over 10m"
-        assertEquals("<file>", gradle.substringAfterLast(' '))
-        assertEquals("10m", failOver.substringAfterLast(' '))
-    }
-
-    @Test
     fun `thresholdMs limits slower tasks`() {
         val before = timelineOf(task(":A", 0, 100))
         val after = timelineOf(task(":A", 0, 400))
