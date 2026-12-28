@@ -1,4 +1,7 @@
 package io.github.trysac.gradle_build_timeline
 
-/** The input is empty or holds only whitespace; the message is `input is blank`. */
-public class BlankInputException : IllegalArgumentException("input is blank")
+/** Longest accepted task path, in characters. */
+internal const val MAX_PATH_CHARS: Int = 4096
+
+/** Largest accepted number of dependencies of one task. */
+internal const val MAX_DEPENDENCIES: Int = 10_000

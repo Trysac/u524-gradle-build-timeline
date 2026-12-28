@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add the Gradle build timeline library: init script text, JSON lines reader, critical path, parallelism, bottlenecks, compare, HTML report and command line.
 - Initial project structure from the factory utility template.
