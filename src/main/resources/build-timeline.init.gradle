@@ -1,0 +1,77 @@
+import groovy.json.JsonOutput
+import org.gradle.api.provider.Property
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFailureResult
+import org.gradle.tooling.events.task.TaskFinishEvent
+import org.gradle.tooling.events.task.TaskSkippedResult
+import org.gradle.tooling.events.task.TaskSuccessResult
+
+// build-timeline.init.gradle: writes one JSON line per task with path, startMs, endMs,
+// outcome, type and dependsOn. Output file: -PbuildTimeline.output=<file>, default
+// timeline.jsonl in the start directory. Written for Gradle 9 (BuildService with
+// OperationCompletionListener); run with the configuration cache off, because the
+// task types and dependencies are read when the task graph is ready.
+
+abstract class TimelineService implements BuildService<Params>, OperationCompletionListener {
+    interface Params extends BuildServiceParameters {
+        Property<String> getOutput()
+    }
+
+    static final Map<String, Map> INFO = new java.util.concurrent.ConcurrentHashMap<>()
+
+    @Override
+    void onFinish(FinishEvent event) {
+        if (!(event instanceof TaskFinishEvent)) {
+            return
+        }
+        def result = event.result
+        def path = event.descriptor.taskPath
+        def outcome = 'EXECUTED'
+        if (result instanceof TaskFailureResult) {
+            outcome = 'FAILED'
+        } else if (result instanceof TaskSkippedResult) {
+            outcome = result.skipMessage == 'NO-SOURCE' ? 'NO_SOURCE' : 'SKIPPED'
+        } else if (result instanceof TaskSuccessResult) {
+            if (result.fromCache) {
+                outcome = 'FROM_CACHE'
+            } else if (result.upToDate) {
+                outcome = 'UP_TO_DATE'
+            }
+        }
+        def info = INFO.get(path) ?: [type: '', dependsOn: []]
+        def line = JsonOutput.toJson([
+            path     : path,
+            startMs  : result.startTime,
+            endMs    : result.endTime,
+            outcome  : outcome,
+            type     : info.type,
+            dependsOn: info.dependsOn
+        ])
+        synchronized (TimelineService) {
+            new File(parameters.output.get()).withWriterAppend('UTF-8') { it.write(line + '\n') }
+        }
+    }
+}
+
+def outputPath = gradle.startParameter.projectProperties.get('buildTimeline.output')
+def outFile = outputPath ? new File(outputPath) : new File(gradle.startParameter.currentDir, 'timeline.jsonl')
+outFile.absoluteFile.parentFile.mkdirs()
+outFile.text = ''
+
+def service = gradle.sharedServices.registerIfAbsent('buildTimeline', TimelineService) {
+    parameters.output.set(outFile.absolutePath)
+}
+gradle.services.get(BuildEventsListenerRegistry).onTaskCompletion(service)
+
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.each { task ->
+        TimelineService.INFO.put(task.path, [
+            type     : task.class.name.replace('_Decorated', ''),
+            dependsOn: graph.getDependencies(task).collect { it.path }.sort()
+        ])
+    }
+}

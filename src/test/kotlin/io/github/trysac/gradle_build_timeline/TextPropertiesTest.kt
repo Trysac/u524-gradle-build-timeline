@@ -2,27 +2,15 @@ package io.github.trysac.gradle_build_timeline
 
 import net.jqwik.api.ForAll
 import net.jqwik.api.Property
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 
-/** Property tests (jqwik) of the invariants of [Text.normalize]. */
+/** Property tests of the text helpers. */
 class TextPropertiesTest {
     @Property
-    fun normalizingTwiceChangesNothing(
-        @ForAll input: String,
+    fun escapedTextHasNoMarkup(
+        @ForAll text: String,
     ) {
-        if (input.isNotBlank()) {
-            val once = Text.normalize(input)
-            assertEquals(once, Text.normalize(once))
-        }
-    }
-
-    @Property
-    fun outputHasNoSurroundingWhitespace(
-        @ForAll input: String,
-    ) {
-        if (input.isNotBlank()) {
-            val out = Text.normalize(input)
-            assertEquals(out.trim(), out)
-        }
+        val escaped = escapeHtml(text)
+        assertFalse(escaped.any { it == '<' || it == '>' || it == '"' || it == '\'' })
     }
 }

@@ -4,31 +4,29 @@
 
 ```sh
 java scripts/Gradle.java test   # JUnit 5 and jqwik tests
-java scripts/Check.java         # every gate, as CI and the factory run it
+java scripts/Check.java         # every gate, as CI runs it
 ```
+
+## Test files
+
+- `AnalysisTest.kt`: critical path (chain, empty input, cycle, unknown dependencies, tie break), parallelism (single task intervals, joined intervals, idle gaps, empty input), bottlenecks (ordering, `maxCandidates` limit and validation), and `compare` (slower tasks, new tasks, negative threshold).
+- `AnalysisPropertiesTest.kt`: jqwik properties `criticalPathBounds` (critical path between the longest task and the build length), a brute-force comparison of `criticalPathMs`, and ordering of bottleneck savings.
+- `CliTest.kt`: `report`, `critical-path` and `init-script` commands in process, exit codes 0, 1 and 2, the cut-line warning, and a separate process started with `ProcessBuilder`.
+- `GradleConformanceTest.kt`: tagged `conformance`; runs `scripts/Gradle.java` with the init script on a small project in a temporary folder and reads the result. It needs a download, so it runs in CI with `FABRICA_CI=1`.
+- `HtmlReportTest.kt`: escaping of task names, title and warnings; no script and no other hosts; outcome colours and labels; critical path marking; row limit; writing one file; empty timeline.
+- `InitScriptTest.kt`: the script text contains the required fields and outcomes, and the resource is on the classpath.
+- `LiteralsTest.kt`: the critical path example, reading of `UP_TO_DATE` and `NO_SOURCE`, and the `thresholdMs` filter.
+- `ModelTest.kt`: task duration, invalid tasks, duplicate paths, the task count limit, timeline bounds and outcome counts, and error message length.
+- `TextTest.kt` and `TextPropertiesTest.kt`: HTML escaping and clipping, with a property that escaped text has no markup characters.
+- `TimelineReaderTest.kt`: parsing of lines, a cut last line as a warning, blank input, Windows line endings, and string escapes.
+- `TestData.kt`: shared helpers (`task`, `timelineOf`, `jsonLine`); not a test class.
 
 ## Policy
 
-- Line coverage of the library (measured by Kover) must stay at or above 80 %; the gate fails
-  below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`assertThrows<T>`) and their messages.
-- Property tests (jqwik `@Property`) state invariants such as idempotence or round trips.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
-
-## Tiers
-
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Tag the test class or function
-  with `@Tag("conformance")`; the Gradle test task excludes the tag unless `FABRICA_CI=1`, while
-  the lint gate always compiles it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full
-  suite. Tools are installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every
-  download against a pinned SHA-256), and tests skip cleanly (`Assumptions.assumeTrue`) when their
-  tool is missing.
+- Tests exercise the public API and assert returned values, thrown exceptions (`assertThrows`) and their codes.
+- Property tests state invariants of the analysis.
+- Tests use no network and no wall clock, except the `conformance` test, which runs Gradle.
 
 ## Layout
 
-Tests live in `src/test/kotlin/` in the library's package, one `*Test.kt` class per area.
-Fixtures and golden files go in `src/test/resources/fixtures/`.
+Tests live in `src/test/kotlin/io/github/trysac/gradle_build_timeline/`, one `*Test.kt` class per area.

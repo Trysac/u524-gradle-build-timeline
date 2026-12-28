@@ -1,30 +1,23 @@
 # Architecture
 
-## Purpose
+`gradle-build-timeline` reads the task events recorded by a Gradle init script and analyses them.
 
-`io.github.trysac:gradle-build-timeline` is a small, dependency-free Kotlin library: Records task start and end times of a Gradle build with an init script and draws a timeline with the critical path and slow tasks
-
-## Shape
-
-```text
-caller code --> package io.github.trysac.gradle_build_timeline (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
-
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
-
-## Quality contract
-
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+| Part | Role |
+|---|---|
+| `build-timeline.init.gradle` (resource) | Build service listening to task completion; appends one JSON line per finished task. `initScript()` returns its text. |
+| `InitScript.kt` | Loads the resource from the classpath. |
+| `MiniJson.kt`, `TimelineReader.kt` | Strict JSON line reader with size and depth limits; a cut last line becomes a warning. |
+| `Model.kt` | `TaskRecord`, `BuildTimeline`, `Outcome`, validated on construction. |
+| `Graph.kt`, `Schedule.kt` | Topological order, and the schedule replay used for bottlenecks. |
+| `Analysis.kt` | `criticalPath`, `parallelism`, `bottlenecks`, `compare`. |
+| `HtmlReport.kt` | One HTML file with inline CSS, no script, and every name escaped. |
+| `Cli.kt`, `Main.kt` | `run(args, out, err)` and the thin `main`. |
+| `Results.kt`, `Text.kt`, `TimelineException.kt`, `BlankInputException.kt` | Result types, HTML escaping and clipping, the error type, and the input limit constants. |
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- The critical path is the dependent chain with the largest total run time; ties go to the smaller path.
+- Bottlenecks replay the schedule with the observed worker count (the largest number of tasks that ran together) and the observed dependencies. Each candidate task, the longest ones up to `maxCandidates`, is replayed with 0 ms; the saving is the difference of finish times, clamped at 0.
+- The init script is a classpath resource; it is not a `.gradle` file in the source tree.
+- Limits: file 64 MiB, line 1 Mi characters, 100,000 tasks, JSON depth 16, 4096 characters per path, 10,000 dependencies per task.
+- Every error is a `TimelineException` with a stable `code`.

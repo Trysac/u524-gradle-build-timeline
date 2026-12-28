@@ -1,26 +1,18 @@
 package io.github.trysac.gradle_build_timeline
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.api.Test
 
-/** Tests of the public API. */
+/** Tests of the text helpers. */
 class TextTest {
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = ["'  Hello World '|hello world", "ABC|abc", "'\tx\n'|x"])
-    fun trimsAndLowercases(
-        input: String,
-        want: String,
-    ) {
-        assertEquals(want, Text.normalize(input))
+    @Test
+    fun `escapes markup characters`() {
+        assertEquals("&lt;img&gt; &amp; &quot;x&quot; &#39;y&#39;", escapeHtml("<img> & \"x\" 'y'"))
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = ["", "   ", "\t\n"])
-    fun rejectsBlankInput(input: String) {
-        val error = assertThrows<BlankInputException> { Text.normalize(input) }
-        assertEquals("input is blank", error.message)
+    @Test
+    fun `clips long text`() {
+        assertEquals(100, clip("a".repeat(500)).length)
+        assertEquals("short", clip("short"))
     }
 }
