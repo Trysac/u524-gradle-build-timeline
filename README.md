@@ -16,7 +16,7 @@ The library is `io.github.trysac:gradle-build-timeline`, package `io.github.trys
 
 ## Usage
 
-1. Save the init script: `java -cp <jar> io.github.trysac.gradle_build_timeline.MainKt init-script > build-timeline.init.gradle`, or call `initScript()` in code.
+1. Save the init script: `java -cp <jar>:<kotlin-stdlib.jar> io.github.trysac.gradle_build_timeline.MainKt init-script > build-timeline.init.gradle`, or call `initScript()` in code.
 2. Run your build with `--init-script build-timeline.init.gradle`. One JSON line per task is written to `timeline.jsonl` in the start directory (change it with `-PbuildTimeline.output=<file>`), with the fields `path`, `startMs`, `endMs`, `outcome`, `type` and `dependsOn`. The file is truncated when the build starts.
 3. Read, analyse and draw it:
 
@@ -32,7 +32,7 @@ fun main() {
 }
 ```
 
-Command line (main class `io.github.trysac.gradle_build_timeline.MainKt`):
+Command line (main class `io.github.trysac.gradle_build_timeline.MainKt`; the jar does not bundle the Kotlin standard library, so put `kotlin-stdlib` on the classpath too, e.g. `java -cp <jar>:<kotlin-stdlib.jar> io.github.trysac.gradle_build_timeline.MainKt init-script`):
 
 - `report <timeline.jsonl> -o <report.html> [--fail-over <n>ms|s|m|h]`
 - `critical-path <timeline.jsonl>`
